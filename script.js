@@ -175,6 +175,7 @@ function showStep(index) {
     progressItems.forEach((item, i) => {
         item.classList.toggle("is-active", i === index);
     });
+    if (index <= 2) saveDraft();
 }
 
 const storageKey = "daily-tasks-v1";
@@ -401,6 +402,7 @@ const recordingConfirm = document.querySelector("#recording-confirm");
 function revokeRecordingAgreement() {
     agreeCheck.checked = false;
     trainingFlow.hidden = true;
+    saveDraft();
     handleAgreeChange();
     agreeCheck.focus();
 }
@@ -533,6 +535,7 @@ function setSubmitState(state, message) {
     isSubmitting = state === "loading";
     trainingFlow.setAttribute("aria-busy", String(isSubmitting));
     finishButton.disabled = isSubmitting;
+    draftDiscard.disabled = isSubmitting
     finishButton.textContent = isSubmitting ? "저장하는 중..." : "설정 완료하기";
     submitStatus.textContent = message;
     submitStatus.classList.toggle("is-success", state === "success");
@@ -566,13 +569,17 @@ titleNext.addEventListener("click", () => {
 
 
 optionPrev.addEventListener("click", () => {showStep(0)});
-optionNext.addEventListener("click", () => {
+function updateSummary() {
     formData.title = titleInput.value.trim();
     formData.deadline = deadlineinput.value;
     formData.alarm = getAlarmText();
     summaryTitle.textContent = formData.title;
-    summarydeadline.textContent = formData.deadline;
+    summarydeadline.textContent = formData.deadline || "마감 날짜 없음";
     summaryAlarm.textContent = formData.alarm;
+}
+
+optionNext.addEventListener("click", () => {
+    updateSummary();
     showStep(2);
 });
 
@@ -592,6 +599,7 @@ function saveCurrentTask() {
         return false;
     }
 
+    clearDraft();
     renderTaskList();
     renderArchive();
     archiveStatus.textContent = "'" + formData.title + "' 할일을 저장했습니다.";
@@ -625,6 +633,9 @@ taskForm.addEventListener("submit", (event) => {
 });
 
 restartButton.addEventListener("click", () => {
+    clearDraft();
+    nicknameInput.value = "";
+    handleNicknameInput();
     taskForm.reset();
     syncAlarmOptions();
     formData.title = "";
@@ -639,6 +650,114 @@ restartButton.addEventListener("click", () => {
     summarydeadline.textContent = "마감 날짜 없음";
     summaryAlarm.textContent = "사용 안 함";
     showStep(0);
+});
+
+const draftKey = "daily-task-draft-v1";
+const draftStatus = document.querySelector("#draft-status");
+const draftDiscard = document.querySelector("#draft-discard");
+
+function getDraftValues() {
+    return {
+        title: titleInput.value,
+        nickname: nicknameInput.value,
+        deadline: deadlineinput.value,
+        alarm: alarmOption.checked,
+        alarmTime: document.querySelector('input[name="alarm-time"]:checked').value,
+        step: currentStep,
+        started: !trainingFlow.hidden
+    };
+}
+
+function hasDraftInput(draft) {
+    return Boolean(draft.title || draft.nickname || draft.deadline || draft.alarm);
+}
+
+function saveDraft() {
+    if (currentStep === 3) return;
+
+    const draft = getDraftValues();
+    if (!hasDraftInput(draft)) {
+        clearDraft();
+        return;
+    }
+
+    try {
+        sessionStorage.setItem(draftKey, JSON.stringify(draft));
+        const savedMessage = "작성 내용을 임시 보관했어요.";
+        if (draftStatus.textContent !== savedMessage) {
+            draftStatus.textContent = savedMessage;
+        }
+    } catch {
+        draftStatus.textContent =
+            "작성 내용을 임시 보관하지 못했어요. 새로고침하면 작성 내용이 사라질 수 있어요.";
+    }
+}
+
+taskForm.addEventListener("input", saveDraft);
+taskForm.addEventListener("change", saveDraft);
+nicknameInput.addEventListener("input", saveDraft);
+
+function readDraft() {
+    try {
+        const draft = JSON.parse(sessionStorage.getItem(draftKey));
+        if (!draft || typeof draft.title !== "string") return null;
+        return draft;
+    } catch {
+        return null;
+    }
+}
+
+function restoreDraft() {
+    const draft = readDraft();
+    if (!draft) return;
+
+    titleInput.value = draft.title.slice(0, 60);
+    nicknameInput.value = String(draft.nickname || "").slice(0, 10);
+    deadlineinput.value = draft.deadline || "";
+    alarmOption.checked = draft.alarm === true;
+    taskForm.elements.namedItem("alarm-time").value =
+        ["1", "2", "3"].includes(draft.alarmTime) ? draft.alarmTime : "1";
+
+    updateTitleExperience();
+    handleNicknameInput();
+    syncAlarmOptions();
+
+    if (!draft.started) return;
+
+    agreeCheck.checked = true;
+    handleAgreeChange();
+    trainingFlow.hidden = false;
+
+    const validStep = [0, 1, 2].includes(draft.step);
+    const step = validStep && titleInput.value.trim().length >= 2 ? draft.step : 0;
+    if (step === 2) updateSummary();
+    showStep(step);
+
+    draftStatus.textContent = `작성 내용을 불러왔어요. ${step + 1}단계부터 이어서 작성하세요.`;
+    draftDiscard.hidden = false;
+    trainingFlow.scrollIntoView({ behavior: "smooth" });
+}
+restoreDraft();
+
+function clearDraft() {
+    try { sessionStorage.removeItem(draftKey); }
+    catch { }
+    draftDiscard.hidden = true;
+    draftStatus.textContent = "";
+}
+
+draftDiscard.addEventListener("click", () => {
+    if (isSubmitting) return;
+    clearDraft();
+    taskForm.reset();
+    nicknameInput.value = "";
+    handleNicknameInput();
+    syncAlarmOptions();
+    titleError.textContent = "";
+    titleInput.removeAttribute("aria-invalid");
+    updateTitleExperience();
+    showStep(0);
+    draftStatus.textContent = "처음부터 입력할 수 있어요.";
 });
 
 

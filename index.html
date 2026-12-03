@@ -199,11 +199,15 @@
     <section id="training-flow" class="training-flow" hidden>
       <h2>Daily 설정</h2>
       <p class="progress" aria-label="설정 진행 단계">
-        <span class="progress_item">1 . 정보</span>
-        <span class="progress_item">2 . 설정</span>
-        <span class="progress_item">3 . 확인</span>
+        <span class="progress__item">1 . 정보</span>
+        <span class="progress__item">2 . 설정</span>
+        <span class="progress__item">3 . 확인</span>
       </p>
 
+      <div class="draft-notice">
+        <p id="draft-status" role="status" aria-live="polite"></p>
+        <button id="draft-discard" type="button" hidden>처음부터 입력하기</button>
+      </div>
       <form id="task-form" novalidate>
 
       <section class="step" data-step="1" hidden>

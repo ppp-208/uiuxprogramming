@@ -656,7 +656,28 @@ body.dark .empty-state a{
 }
 
 
+.draft-notice {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    width: min(750px, calc(100% - 32px));
+    margin: 20px auto 0;
+    padding: 14px 18px;
+    border: 1px solid #deddea;
+    border-radius: 12px;
+    background: aliceblue;
+}
+.draft-notice p {margin: 0;}
+.draft-notice:has(p:empty) {
+    margin-top: 0;
+    padding: 0;
+    border: 0;
+}
+body.dark .draft-notice { background: #727070; border-color: #080808; }
 
+@media (max-width: 900px) {
+    .draft-notice { flex-wrap: wrap; }
+}
 
 /*웹페이지가 표시되는 가로폭이 768px이하일때만 적용*/
 @media (max-width: 768px){
