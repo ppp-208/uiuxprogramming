@@ -328,11 +328,53 @@ function createArchiveItem(task) {
     label.appendChild(text);
     item.appendChild(label);
     item.appendChild(meta);
+    if (task.completed) {
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.textContent = "삭제";
+
+        deleteButton.addEventListener("click", function () {
+            taskRecords.splice(taskRecords.indexOf(task), 1); // 목록에서 1개 지우기
+            saveTasks();
+            renderArchive();
+            renderTaskList();
+            archiveStatus.textContent = "'" + task.title + "' 할일을 삭제했습니다.";
+        });
+
+        item.appendChild(deleteButton);
+    }
 
     return item;
 }
 
+nicknameInput.value = localStorage.getItem("daily-name") || "";
+handleNicknameInput();
+
+function showTaskSummary() {
+    const now = new Date();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    const today = now.getFullYear() + "-" + month + "-" + day;
+
+    const leftTasks = taskRecords.filter(function (task) {
+        return !task.completed;
+    });
+    const todayTasks = leftTasks.filter(function (task) {
+        return task.deadline === today;
+    });
+
+    const name = nicknameInput.value.trim() || "사용자";
+    document.querySelector("#task-summary").textContent =
+        name + "님, 남은 할일이 " + leftTasks.length + "개예요. 오늘 마감은 " + todayTasks.length + "개예요.";
+}
+
+nicknameInput.addEventListener("input", function () {
+    localStorage.setItem("daily-name", nicknameInput.value);
+    showTaskSummary();
+});
+
 function renderArchive() {
+    showTaskSummary();
     const visibleTasks = getVisibleTasks();
 
     archiveList.replaceChildren();
@@ -600,6 +642,12 @@ function saveCurrentTask() {
     }
 
     clearDraft();
+    currentFilter = "active";
+    filterButtons.forEach(function (button) {
+        const selected = button.dataset.filter === "active";
+        button.classList.toggle("is-active", selected);
+        button.setAttribute("aria-pressed", String(selected));
+    });
     renderTaskList();
     renderArchive();
     archiveStatus.textContent = "'" + formData.title + "' 할일을 저장했습니다.";
@@ -634,7 +682,6 @@ taskForm.addEventListener("submit", (event) => {
 
 restartButton.addEventListener("click", () => {
     clearDraft();
-    nicknameInput.value = "";
     handleNicknameInput();
     taskForm.reset();
     syncAlarmOptions();
@@ -751,13 +798,13 @@ draftDiscard.addEventListener("click", () => {
     clearDraft();
     taskForm.reset();
     nicknameInput.value = "";
-    handleNicknameInput();
     syncAlarmOptions();
     titleError.textContent = "";
     titleInput.removeAttribute("aria-invalid");
     updateTitleExperience();
     showStep(0);
     draftStatus.textContent = "처음부터 입력할 수 있어요.";
+    titleInput.focus();
 });
 
 
