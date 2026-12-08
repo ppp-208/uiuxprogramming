@@ -169,6 +169,12 @@ const formData = {
     title: "", deadline: "", alarm: "사용 안 함"
 };
 
+const todayDate = new Date();
+const todayText = todayDate.getFullYear() + "-"
+    + String(todayDate.getMonth() + 1).padStart(2, "0") + "-"
+    + String(todayDate.getDate()).padStart(2, "0");
+deadlineinput.min = todayText;
+
 function showStep(index) {
     currentStep = index;
     flowSteps.forEach((step, i) => { step.hidden = i !== index; });
